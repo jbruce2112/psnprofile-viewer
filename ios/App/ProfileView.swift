@@ -35,6 +35,10 @@ struct ProfileView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
+                } else if let message = model.errorMessage {
+                    Text(message)
+                        .multilineTextAlignment(.center)
+                        .padding()
                 }
             }
             .navigationTitle("Profile")

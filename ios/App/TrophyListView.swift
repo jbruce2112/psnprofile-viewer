@@ -15,6 +15,10 @@ struct TrophyListView: View {
             switch model.state {
             case .loading:
                 ProgressView()
+            case .failed(let message):
+                Text(message)
+                    .multilineTextAlignment(.center)
+                    .padding()
             case .trophies(let rows):
                 List(rows) { row in
                     ListRowView(row: row, images: images)

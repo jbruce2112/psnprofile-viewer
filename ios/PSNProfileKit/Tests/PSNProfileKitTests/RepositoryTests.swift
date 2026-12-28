@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import PSNProfileKit
 
 final class RepositoryTests: XCTestCase {
@@ -98,6 +101,30 @@ final class RepositoryTests: XCTestCase {
         let profile = ProfileModel(repository: repository)
         await profile.load()
         XCTAssertEqual(profile.summary?.heading, "jbruce2112")
+    }
+
+    @MainActor
+    func testRefusedRequestsShowAsErrors() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RefusingProtocol.self]
+        let service = ScrapingProfileService(
+            fetcher: WebPageFetcher(session: URLSession(configuration: configuration))
+        )
+        let store = ProfileStore(fileURL: temporaryFile())
+        try await store.setCurrentUser("someone")
+        let repository = ProfileRepository(service: service, store: store)
+
+        let games = GameListModel(repository: repository)
+        await games.load()
+        XCTAssertEqual(games.state, .empty("Couldn't load games for someone from PSNProfiles.com"))
+
+        let trophies = TrophyListModel(gameId: "game", repository: repository)
+        await trophies.load()
+        XCTAssertEqual(trophies.state, .failed("Couldn't load trophies from PSNProfiles.com"))
+
+        let profile = ProfileModel(repository: repository)
+        await profile.load()
+        XCTAssertEqual(profile.errorMessage, "Couldn't load your profile from PSNProfiles.com")
     }
 
     func testRowAndProfileText() throws {

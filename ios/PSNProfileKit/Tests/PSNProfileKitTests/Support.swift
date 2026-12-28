@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import PSNProfileKit
 
 func fixture(_ name: String) throws -> String {
@@ -18,6 +21,19 @@ struct FakeService: ProfileService {
     func trophies(gameId: String, psnId: String) async throws -> [Trophy] {
         guard let trophyList else { throw URLError(.notConnectedToInternet) }
         return trophyList
+    }
+}
+
+/// Answers every request with a 403, as PSNProfiles does when it blocks the app.
+final class RefusingProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let response = HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocolDidFinishLoading(self)
     }
 }
 

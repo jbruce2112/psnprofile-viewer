@@ -25,15 +25,19 @@ public struct ProfileRepository: Sendable {
         return true
     }
 
-    public func refreshTrophies(gameId: String) async {
-        guard let psnId = await store.currentUser() else { return }
+    /// Returns false when a refresh was attempted and failed.
+    @discardableResult
+    public func refreshTrophies(gameId: String) async -> Bool {
+        guard let psnId = await store.currentUser() else { return true }
         do {
             let trophies = try await service.trophies(gameId: gameId, psnId: psnId)
             // An empty result means the page could not be read; keep what we had.
-            guard !trophies.isEmpty else { return }
+            guard !trophies.isEmpty else { return false }
             try await store.save(trophies, gameId: gameId, for: psnId)
         } catch {
             print("Couldn't refresh trophies for \(gameId): \(error)")
+            return false
         }
+        return true
     }
 }

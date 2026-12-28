@@ -45,6 +45,7 @@ public final class GameListModel {
 public final class TrophyListModel {
     public enum State: Equatable {
         case loading
+        case failed(String)
         case trophies([ListRow])
     }
 
@@ -59,22 +60,30 @@ public final class TrophyListModel {
 
     public func load() async {
         await showCached(refreshing: true)
-        await repository.refreshTrophies(gameId: gameId)
-        await showCached(refreshing: false)
+        let succeeded = await repository.refreshTrophies(gameId: gameId)
+        await showCached(refreshing: false, failed: !succeeded)
     }
 
-    private func showCached(refreshing: Bool) async {
+    private func showCached(refreshing: Bool, failed: Bool = false) async {
         var trophies: [Trophy] = []
         if let psnId = await repository.store.currentUser() {
             trophies = await repository.store.trophies(gameId: gameId, for: psnId)
         }
-        state = trophies.isEmpty && refreshing ? .loading : .trophies(trophies.map(ListRow.init(trophy:)))
+        if trophies.isEmpty && refreshing {
+            state = .loading
+        } else if trophies.isEmpty && failed {
+            state = .failed("Couldn't load trophies from PSNProfiles.com")
+        } else {
+            state = .trophies(trophies.map(ListRow.init(trophy:)))
+        }
     }
 }
 
 @MainActor @Observable
 public final class ProfileModel {
     public private(set) var summary: ProfileSummary?
+    /// Set when a refresh failed and there is nothing cached to show.
+    public private(set) var errorMessage: String?
     private let repository: ProfileRepository
 
     public init(repository: ProfileRepository) {
@@ -82,9 +91,13 @@ public final class ProfileModel {
     }
 
     public func load() async {
+        errorMessage = nil
         await showCached()
-        await repository.refreshProfileAndGames()
+        let succeeded = await repository.refreshProfileAndGames()
         await showCached()
+        if !succeeded && summary == nil {
+            errorMessage = "Couldn't load your profile from PSNProfiles.com"
+        }
     }
 
     private func showCached() async {
