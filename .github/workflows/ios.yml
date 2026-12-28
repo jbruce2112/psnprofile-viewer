@@ -1,0 +1,53 @@
+name: iOS
+
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the package
+        run: swift test --package-path PSNProfileKit
+
+      - name: Build the app
+        run: |
+          xcodebuild build -project PSNProfileViewer.xcodeproj -scheme PSNProfileViewer \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+
+      # Launches each screen on the saved pages, so a crash fails the job.
+      - name: Screenshot each screen
+        run: |
+          udid=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          xcrun simctl ui "$udid" appearance dark
+          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/PSNProfileViewer.app
+          mkdir screenshots
+          for screen in games trophies profile account; do
+            pid=$(xcrun simctl launch --terminate-running-process "$udid" com.bruce32.psnprofileviewer \
+              -demoFixtures "$PWD/PSNProfileKit/Tests/PSNProfileKitTests/Fixtures" -demoScreen "$screen" |
+              awk '{print $2}')
+            sleep 15
+            kill -0 "$pid"
+            xcrun simctl io "$udid" screenshot "screenshots/$screen.png"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ios/screenshots
