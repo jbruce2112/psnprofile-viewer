@@ -24,6 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.URL
+import kotlin.reflect.KClass
 
 @RunWith(AndroidJUnit4::class)
 class ProfileFragmentTest {
@@ -51,7 +52,7 @@ class ProfileFragmentTest {
             every { load(any(), any()) } returns Unit
         }
         val mockFactory: ProfileViewModelFactory = mockk {
-            every { create<ProfileViewModel>(any(), any()) } returns mockViewModel
+            every { create(any<KClass<ProfileViewModel>>(), any()) } returns mockViewModel
         }
         val mockFactorySource: ProfileViewModelFactorySource = mockk {
             every { factory(any()) } returns mockFactory

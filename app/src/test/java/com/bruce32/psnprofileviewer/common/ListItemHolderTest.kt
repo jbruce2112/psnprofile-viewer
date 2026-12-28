@@ -1,11 +1,12 @@
 package com.bruce32.psnprofileviewer.common
 
+import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.bruce32.psnprofileviewer.R
 import com.bruce32.psnprofileviewer.databinding.ListItemTemplateBinding
-import com.google.android.material.R
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -71,12 +72,15 @@ class ListItemHolderTest {
     }
 
     @Test
-    fun `backgroundColor is set to secondary0 when highlighted is true`() {
+    fun `backgroundColor is set to list_item_highlight when highlighted is true`() {
         listItemHolder.bind(
             fakeListItemViewModel(highlighted = true)
         )
         val color = binding.root.background as? ColorDrawable
-        assertEquals(R.color.material_dynamic_secondary0, color?.color)
+        assertEquals(
+            binding.root.context.getColor(R.color.list_item_highlight),
+            color?.color
+        )
     }
 
     @Test
@@ -85,7 +89,7 @@ class ListItemHolderTest {
             fakeListItemViewModel(highlighted = false)
         )
         val color = binding.root.background as? ColorDrawable
-        assertEquals(android.R.color.transparent, color?.color)
+        assertEquals(Color.TRANSPARENT, color?.color)
     }
 
     @Test

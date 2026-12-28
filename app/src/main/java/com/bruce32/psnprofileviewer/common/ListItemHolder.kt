@@ -1,8 +1,9 @@
 package com.bruce32.psnprofileviewer.common
 
+import android.graphics.Color
 import androidx.recyclerview.widget.RecyclerView
+import com.bruce32.psnprofileviewer.R
 import com.bruce32.psnprofileviewer.databinding.ListItemTemplateBinding
-import com.google.android.material.R
 
 class ListItemHolder(
     private val binding: ListItemTemplateBinding,
@@ -31,9 +32,9 @@ class ListItemHolder(
 
     private fun backgroundColor(highlighted: Boolean): Int {
         return if (highlighted) {
-            R.color.material_dynamic_secondary0
+            binding.root.context.getColor(R.color.list_item_highlight)
         } else {
-            android.R.color.transparent
+            Color.TRANSPARENT
         }
     }
 }
