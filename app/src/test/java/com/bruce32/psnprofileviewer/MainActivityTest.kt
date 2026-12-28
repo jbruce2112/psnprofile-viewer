@@ -1,9 +1,8 @@
 package com.bruce32.psnprofileviewer
 
+import android.graphics.Insets
 import android.view.View
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import android.view.WindowInsets
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -37,7 +36,7 @@ class MainActivityTest {
     @Test
     fun `content is kept clear of system bars`() {
         scenario.onActivity {
-            dispatchInsets(it, WindowInsetsCompat.Type.systemBars(), Insets.of(10, 50, 20, 30))
+            dispatchInsets(it, WindowInsets.Type.systemBars(), Insets.of(10, 50, 20, 30))
 
             val container = it.findViewById<View>(R.id.fragment_container_view)
             assertEquals(50, it.findViewById<View>(R.id.status_bar_background).layoutParams.height)
@@ -50,16 +49,15 @@ class MainActivityTest {
     @Test
     fun `content is kept clear of keyboard`() {
         scenario.onActivity {
-            dispatchInsets(it, WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, 400))
+            dispatchInsets(it, WindowInsets.Type.ime(), Insets.of(0, 0, 0, 400))
 
             assertEquals(400, it.findViewById<View>(R.id.fragment_container_view).paddingBottom)
         }
     }
 
     private fun dispatchInsets(activity: MainActivity, type: Int, insets: Insets) {
-        ViewCompat.dispatchApplyWindowInsets(
-            activity.findViewById(R.id.content_layout),
-            WindowInsetsCompat.Builder().setInsets(type, insets).build()
+        activity.findViewById<View>(R.id.content_layout).dispatchApplyWindowInsets(
+            WindowInsets.Builder().setInsets(type, insets).build()
         )
     }
 }

@@ -2,11 +2,10 @@ package com.bruce32.psnprofileviewer
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowInsets
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.navigation.NavController
@@ -39,11 +38,11 @@ class MainActivity : AppCompatActivity() {
         navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
 
     private fun keepContentClearOfSystemBars() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.contentLayout) { _, windowInsets ->
+        binding.contentLayout.setOnApplyWindowInsetsListener { _, windowInsets ->
             val insets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                    WindowInsetsCompat.Type.displayCutout() or
-                    WindowInsetsCompat.Type.ime()
+                WindowInsets.Type.systemBars() or
+                    WindowInsets.Type.displayCutout() or
+                    WindowInsets.Type.ime()
             )
             binding.statusBarBackground.updateLayoutParams { height = insets.top }
             binding.toolbar.updatePadding(left = insets.left, right = insets.right)

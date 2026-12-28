@@ -3,7 +3,6 @@ package com.bruce32.psnprofileviewer.common
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
-import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bruce32.psnprofileviewer.R
@@ -79,7 +78,7 @@ class ListItemHolderTest {
         )
         val color = binding.root.background as? ColorDrawable
         assertEquals(
-            ContextCompat.getColor(binding.root.context, R.color.list_item_highlight),
+            binding.root.context.getColor(R.color.list_item_highlight),
             color?.color
         )
     }

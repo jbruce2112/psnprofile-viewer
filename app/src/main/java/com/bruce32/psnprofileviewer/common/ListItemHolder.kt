@@ -1,7 +1,6 @@
 package com.bruce32.psnprofileviewer.common
 
 import android.graphics.Color
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bruce32.psnprofileviewer.R
 import com.bruce32.psnprofileviewer.databinding.ListItemTemplateBinding
@@ -33,7 +32,7 @@ class ListItemHolder(
 
     private fun backgroundColor(highlighted: Boolean): Int {
         return if (highlighted) {
-            ContextCompat.getColor(binding.root.context, R.color.list_item_highlight)
+            binding.root.context.getColor(R.color.list_item_highlight)
         } else {
             Color.TRANSPARENT
         }
