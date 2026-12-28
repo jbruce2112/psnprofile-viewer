@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# iOS
+ios/build/
+ios/**/.build/
+ios/**/.swiftpm/
+xcuserdata/
