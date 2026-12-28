@@ -26,6 +26,7 @@ import org.hamcrest.Matcher
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.reflect.KClass
 
 @RunWith(AndroidJUnit4::class)
 class SwitchAccountFragmentTest {
@@ -43,7 +44,7 @@ class SwitchAccountFragmentTest {
         }
 
         val mockFactory: SwitchAccountViewModelFactory = mockk {
-            every { create<SwitchAccountViewModel>(any(), any()) } returns mockViewModel
+            every { create(any<KClass<SwitchAccountViewModel>>(), any()) } returns mockViewModel
         }
         val mockFactorySource: SwitchAccountViewModelFactorySource = mockk {
             every { factory(any()) } returns mockFactory

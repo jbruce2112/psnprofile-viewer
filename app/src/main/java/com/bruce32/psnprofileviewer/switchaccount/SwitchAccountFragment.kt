@@ -62,7 +62,7 @@ class SwitchAccountFragment(
         viewLifecycleOwner.lifecycleScope.launch {
             val newId = binding.setPsnIdText.text.toString()
             viewModel.setCurrentUser(newId)
-            activity?.onBackPressed()
+            activity?.onBackPressedDispatcher?.onBackPressed()
         }
     }
 

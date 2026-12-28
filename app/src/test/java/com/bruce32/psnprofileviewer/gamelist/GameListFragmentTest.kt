@@ -28,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.URL
+import kotlin.reflect.KClass
 
 @RunWith(AndroidJUnit4::class)
 class GameListFragmentTest {
@@ -52,7 +53,7 @@ class GameListFragmentTest {
         }
 
         val mockFactory: GameListViewModelFactory = mockk {
-            every { create<GameListViewModel>(any(), any()) } returns mockViewModel
+            every { create(any<KClass<GameListViewModel>>(), any()) } returns mockViewModel
         }
         val mockFactorySource: GameListViewModelFactorySource = mockk {
             every { factory(any()) } returns mockFactory
