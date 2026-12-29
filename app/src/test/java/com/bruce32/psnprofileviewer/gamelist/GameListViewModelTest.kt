@@ -3,6 +3,7 @@ package com.bruce32.psnprofileviewer.gamelist
 import android.util.Log
 import com.bruce32.psnprofileviewer.FakeResourceStringSource
 import com.bruce32.psnprofileviewer.MainCoroutineRule
+import com.bruce32.psnprofileviewer.R
 import com.bruce32.psnprofileviewer.application.ProfileRepository
 import com.bruce32.psnprofileviewer.database.ProfilePersistence
 import com.bruce32.psnprofileviewer.model.CurrentUser
@@ -43,6 +44,7 @@ class GameListViewModelTest {
     fun setup() {
         mockGameFlow = MutableStateFlow(listOf(fakeGame("1234")))
         mockRepository = mockk {
+            every { hasDataProvider } returns true
             every { games } returns mockGameFlow.asStateFlow()
             coEvery { refreshProfileAndGames() } returns Unit
         }
@@ -66,7 +68,7 @@ class GameListViewModelTest {
         runBlocking { mockCurrentUserFlow.emit(CurrentUser("1234")) }
         runBlocking { mockGameFlow.emit(emptyList()) }
         val update = runBlocking { viewModel.items.first() } as? GameListUpdate.Empty
-        assertEquals("Couldn't find any games for 1234 on PSNProfiles.com", update?.message)
+        assertEquals("Couldn't find any games for 1234", update?.message)
     }
 
     @Test
@@ -75,6 +77,15 @@ class GameListViewModelTest {
         runBlocking { mockGameFlow.emit(emptyList()) }
         val update = runBlocking { viewModel.items.first() } as? GameListUpdate.Empty
         assertEquals("Please enter a PSN ID in the menu to see your progress.", update?.message)
+    }
+
+    @Test
+    fun `update says no data provider is set up when there is no provider and no saved games`() {
+        every { mockRepository.hasDataProvider } returns false
+        runBlocking { mockCurrentUserFlow.emit(CurrentUser("1234")) }
+        runBlocking { mockGameFlow.emit(emptyList()) }
+        val update = runBlocking { viewModel.items.first() } as? GameListUpdate.Empty
+        assertEquals(FakeResourceStringSource.getString(R.string.no_data_provider), update?.message)
     }
 
     @Test
@@ -117,7 +128,7 @@ class GameListViewModelTest {
 
 private fun fakeGame(id: String) = Game(
     name = "someName",
-    coverURL = URL("https://www.psnprofiles.com"),
+    coverURL = URL("https://example.com"),
     platform = "somePlatform",
     platinum = null,
     id = id,

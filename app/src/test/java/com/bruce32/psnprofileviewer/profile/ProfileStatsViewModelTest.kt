@@ -20,10 +20,10 @@ class ProfileStatsViewModelTest {
     @Test
     fun `imageURL is avatar url`() {
         val viewModel = ProfileStatsViewModelImpl(
-            profile = fakeProfile(avatarURL = URL("https://www.psnprofiles.com")),
+            profile = fakeProfile(avatarURL = URL("https://example.com")),
             stringSource = FakeResourceStringSource
         )
-        assertEquals("https://www.psnprofiles.com", viewModel.imageURL.toString())
+        assertEquals("https://example.com", viewModel.imageURL.toString())
     }
 
     @Test
@@ -115,6 +115,18 @@ class ProfileStatsViewModelTest {
     }
 
     @Test
+    fun `ranks are left out when the provider has none`() {
+        val viewModel = ProfileStatsViewModelImpl(
+            profile = fakeProfile(worldRank = null, countryRank = null),
+            stringSource = FakeResourceStringSource
+        )
+        assertEquals(
+            listOf("Games Played", "Overall Completion", "Completed Games", "Unearned Trophies", "PSN Level"),
+            viewModel.stats.map { it.label }
+        )
+    }
+
+    @Test
     fun `seventh statViewModel is level`() {
         val viewModel = ProfileStatsViewModelImpl(
             profile = fakeProfile(level = 250),
@@ -128,7 +140,7 @@ class ProfileStatsViewModelTest {
 private fun fakeProfile(
     psnId: String = "somePsnId",
     level: Int = 3,
-    avatarURL: URL = URL("https://www.psnprofiles.com"),
+    avatarURL: URL = URL("https://example.com"),
     levelProgressPercent: Double = 24.42,
     totalTrophies: Int = 100,
     totalPlatinum: Int = 1,
@@ -140,8 +152,8 @@ private fun fakeProfile(
     completionPercent: Double = 42.00,
     unearnedTrophies: Int = 1500,
     trophiesPerDay: Double = 24.42,
-    worldRank: Int = 123222,
-    countryRank: Int = 12344
+    worldRank: Int? = 123222,
+    countryRank: Int? = 12344
 ) = Profile(
     psnId = psnId,
     level = level,

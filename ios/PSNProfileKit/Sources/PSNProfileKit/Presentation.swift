@@ -71,10 +71,10 @@ extension ProfileSummary {
                 Stat(label: "Overall Completion", value: String(format: "%.2f%%", profile.completionPercent)),
                 Stat(label: "Completed Games", value: grouped(profile.completedGames)),
                 Stat(label: "Unearned Trophies", value: grouped(profile.unearnedTrophies)),
-                Stat(label: "World Rank", value: grouped(profile.worldRank)),
-                Stat(label: "Country Rank", value: grouped(profile.countryRank)),
+                profile.worldRank.map { Stat(label: "World Rank", value: grouped($0)) },
+                profile.countryRank.map { Stat(label: "Country Rank", value: grouped($0)) },
                 Stat(label: "PSN Level", value: String(profile.level))
-            ]
+            ].compactMap { $0 }
         )
     }
 }

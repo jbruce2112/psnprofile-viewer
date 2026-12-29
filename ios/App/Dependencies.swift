@@ -13,7 +13,7 @@ struct Dependencies {
         #endif
         return Dependencies(
             repository: ProfileRepository(
-                service: ScrapingProfileService(),
+                provider: makeDataProvider(),
                 store: ProfileStore(fileURL: ProfileStore.defaultFileURL())
             ),
             images: ImageStore()
@@ -21,47 +21,31 @@ struct Dependencies {
     }
 
     #if DEBUG
-    /// Runs the app on saved pages instead of the live site, for screenshots and UI checks:
-    /// `-demoFixtures <folder> -demoScreen games|trophies|profile|account`
+    /// Opens a given screen, for screenshots and UI checks:
+    /// `-demoScreen games|trophies|profile|account [-demoStore <saved profile.json>]`
+    ///
+    /// Never uses a data provider, and works on a copy, so real data isn't touched.
     private static func demo() -> Dependencies? {
         let arguments = UserDefaults.standard
-        guard let folder = arguments.string(forKey: "demoFixtures") else { return nil }
+        guard let screen = arguments.string(forKey: "demoScreen") else { return nil }
 
-        // A throwaway store, so the demo never touches real data.
         let file = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("profile.json")
-        let contents = #"{"currentUser":"jbruce2112","accounts":{}}"#
-        try? FileManager.default.createDirectory(
-            at: file.deletingLastPathComponent(), withIntermediateDirectories: true
-        )
-        try? Data(contents.utf8).write(to: file)
+            .appendingPathComponent("\(UUID().uuidString).json")
+        if let saved = arguments.string(forKey: "demoStore") {
+            try? FileManager.default.copyItem(at: URL(fileURLWithPath: saved), to: file)
+        }
 
         var dependencies = Dependencies(
-            repository: ProfileRepository(
-                service: ScrapingProfileService(fetcher: SavedPages(folder: URL(fileURLWithPath: folder))),
-                store: ProfileStore(fileURL: file)
-            ),
+            repository: ProfileRepository(provider: nil, store: ProfileStore(fileURL: file)),
             images: ImageStore()
         )
-        switch arguments.string(forKey: "demoScreen") {
+        switch screen {
         case "profile": dependencies.initialTab = .profile
         case "account": dependencies.initialTab = .account
-        case "trophies": dependencies.initialGameId = "5879-horizon-zero-dawn"
+        case "trophies": dependencies.initialGameId = "game-1"
         default: break
         }
         return dependencies
     }
     #endif
 }
-
-#if DEBUG
-private struct SavedPages: PageFetching {
-    let folder: URL
-
-    func page(_ pathComponents: [String]) async throws -> String {
-        let name = pathComponents.first == "trophies" ? "trophylist-zerodawn.html" : "gamelist.html"
-        return try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
-    }
-}
-#endif

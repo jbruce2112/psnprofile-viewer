@@ -50,6 +50,9 @@ class GameListViewModel(
     }
 
     private suspend fun createEmptyState(): GameListUpdate {
+        if (!repository.hasDataProvider) {
+            return GameListUpdate.Empty(stringSource.getString(R.string.no_data_provider))
+        }
         val userId = persistence.getCurrentUser().first()?.psnId
         return if (userId == null) {
             GameListUpdate.Empty(stringSource.getString(R.string.sign_in_text))

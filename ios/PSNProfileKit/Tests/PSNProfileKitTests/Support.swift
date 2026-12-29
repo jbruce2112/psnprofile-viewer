@@ -1,15 +1,8 @@
 import Foundation
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
+import XCTest
 @testable import PSNProfileKit
 
-func fixture(_ name: String) throws -> String {
-    let url = Bundle.module.url(forResource: name, withExtension: "html", subdirectory: "Fixtures")!
-    return try String(contentsOf: url, encoding: .utf8)
-}
-
-struct FakeService: ProfileService {
+struct FakeProvider: ProfileDataProvider {
     var result: ProfileAndGames?
     var trophyList: [Trophy]?
 
@@ -24,25 +17,19 @@ struct FakeService: ProfileService {
     }
 }
 
-/// Answers every request with a 403, as PSNProfiles does when it blocks the app.
-final class RefusingProtocol: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
-
-    override func startLoading() {
-        let response = HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocolDidFinishLoading(self)
-    }
-}
-
 func temporaryFile() -> URL {
     FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString)
         .appendingPathComponent("profile.json")
 }
 
-func parsedGameList() throws -> ProfileAndGames {
-    try Scraper().profileAndGames(html: fixture("gamelist"))
+/// A saved store with made-up data for the PSN ID "someone". CI also uses it for screenshots.
+let savedProfileURL = Bundle.module.url(
+    forResource: "saved-profile", withExtension: "json", subdirectory: "Fixtures"
+)!
+
+func savedProfile() async throws -> ProfileAndGames {
+    let store = ProfileStore(fileURL: savedProfileURL)
+    let profile = await store.profile(for: "someone")
+    return ProfileAndGames(profile: try XCTUnwrap(profile), games: await store.games(for: "someone"))
 }

@@ -1,7 +1,4 @@
 import XCTest
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
 @testable import PSNProfileKit
 
 final class RepositoryTests: XCTestCase {
@@ -9,7 +6,7 @@ final class RepositoryTests: XCTestCase {
         let file = temporaryFile()
         let store = ProfileStore(fileURL: file)
         try await store.setCurrentUser("JBruce2112")
-        let repository = ProfileRepository(service: FakeService(result: try parsedGameList()), store: store)
+        let repository = ProfileRepository(provider: FakeProvider(result: try await savedProfile()), store: store)
         await repository.refreshProfileAndGames()
 
         let reloaded = ProfileStore(fileURL: file)
@@ -17,24 +14,24 @@ final class RepositoryTests: XCTestCase {
         let games = await reloaded.games(for: "jbruce2112")
         let profile = await reloaded.profile(for: "jbruce2112")
         XCTAssertEqual(user, "JBruce2112")
-        XCTAssertEqual(games.count, 70)
+        XCTAssertEqual(games.count, 3)
         XCTAssertEqual(profile?.level, 246)
     }
 
     func testFailedRefreshKeepsCachedData() async throws {
         let store = ProfileStore(fileURL: temporaryFile())
         try await store.setCurrentUser("someone")
-        try await store.save(try parsedGameList(), for: "someone")
+        try await store.save(try await savedProfile(), for: "someone")
 
-        await ProfileRepository(service: FakeService(), store: store).refreshProfileAndGames()
+        await ProfileRepository(provider: FakeProvider(), store: store).refreshProfileAndGames()
 
         let games = await store.games(for: "someone")
-        XCTAssertEqual(games.count, 70)
+        XCTAssertEqual(games.count, 3)
     }
 
     func testNewestOrderComesFirstAndOlderGamesStay() async throws {
         let store = ProfileStore(fileURL: temporaryFile())
-        var result = try parsedGameList()
+        var result = try await savedProfile()
         let all = result.games
         try await store.save(result, for: "someone")
 
@@ -42,13 +39,13 @@ final class RepositoryTests: XCTestCase {
         try await store.save(result, for: "someone")
 
         let games = await store.games(for: "someone")
-        XCTAssertEqual(games.count, 70)
+        XCTAssertEqual(games.count, 3)
         XCTAssertEqual(games.prefix(3).map(\.id), [all[2].id, all[0].id, all[1].id])
     }
 
     func testAccountsAreKeptApart() async throws {
         let store = ProfileStore(fileURL: temporaryFile())
-        try await store.save(try parsedGameList(), for: "first")
+        try await store.save(try await savedProfile(), for: "first")
         let games = await store.games(for: "second")
         XCTAssertTrue(games.isEmpty)
     }
@@ -56,34 +53,34 @@ final class RepositoryTests: XCTestCase {
     @MainActor
     func testGameListStates() async throws {
         let store = ProfileStore(fileURL: temporaryFile())
-        let failing = GameListModel(repository: ProfileRepository(service: FakeService(), store: store))
+        let failing = GameListModel(repository: ProfileRepository(provider: FakeProvider(), store: store))
 
         await failing.load()
         XCTAssertEqual(failing.state, .empty("Please enter a PSN ID on the Account tab to see your progress."))
 
         try await store.setCurrentUser("someone")
         await failing.load()
-        XCTAssertEqual(failing.state, .empty("Couldn't load games for someone from PSNProfiles.com"))
+        XCTAssertEqual(failing.state, .empty("Couldn't load games for someone"))
 
-        let noGames = ProfileAndGames(profile: try parsedGameList().profile, games: [])
-        let none = GameListModel(repository: ProfileRepository(service: FakeService(result: noGames), store: store))
+        let noGames = ProfileAndGames(profile: try await savedProfile().profile, games: [])
+        let none = GameListModel(repository: ProfileRepository(provider: FakeProvider(result: noGames), store: store))
         await none.load()
-        XCTAssertEqual(none.state, .empty("Couldn't find any games for someone on PSNProfiles.com"))
+        XCTAssertEqual(none.state, .empty("Couldn't find any games for someone"))
 
         let working = GameListModel(repository: ProfileRepository(
-            service: FakeService(result: try parsedGameList()), store: store
+            provider: FakeProvider(result: try await savedProfile()), store: store
         ))
         await working.load()
         guard case .games(let rows) = working.state else { return XCTFail("expected games") }
-        XCTAssertEqual(rows.count, 70)
+        XCTAssertEqual(rows.count, 3)
     }
 
     @MainActor
     func testTrophyListAndAccountSwitching() async throws {
         let store = ProfileStore(fileURL: temporaryFile())
-        let trophies = try Scraper().trophies(html: fixture("trophylist-zerodawn"))
+        let trophies = await ProfileStore(fileURL: savedProfileURL).trophies(gameId: "game-1", for: "someone")
         let repository = ProfileRepository(
-            service: FakeService(result: try parsedGameList(), trophyList: trophies), store: store
+            provider: FakeProvider(result: try await savedProfile(), trophyList: trophies), store: store
         )
 
         let account = SwitchAccountModel(repository: repository)
@@ -96,39 +93,72 @@ final class RepositoryTests: XCTestCase {
         let list = TrophyListModel(gameId: "game", repository: repository)
         await list.load()
         guard case .trophies(let rows) = list.state else { return XCTFail("expected trophies") }
-        XCTAssertEqual(rows.count, 79)
+        XCTAssertEqual(rows.count, 3)
 
         let profile = ProfileModel(repository: repository)
         await profile.load()
-        XCTAssertEqual(profile.summary?.heading, "jbruce2112")
+        XCTAssertEqual(profile.summary?.heading, "someone")
     }
 
     @MainActor
-    func testRefusedRequestsShowAsErrors() async throws {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [RefusingProtocol.self]
-        let service = ScrapingProfileService(
-            fetcher: WebPageFetcher(session: URLSession(configuration: configuration))
-        )
+    func testFailuresShowAsErrors() async throws {
         let store = ProfileStore(fileURL: temporaryFile())
         try await store.setCurrentUser("someone")
-        let repository = ProfileRepository(service: service, store: store)
-
-        let games = GameListModel(repository: repository)
-        await games.load()
-        XCTAssertEqual(games.state, .empty("Couldn't load games for someone from PSNProfiles.com"))
+        let repository = ProfileRepository(provider: FakeProvider(), store: store)
 
         let trophies = TrophyListModel(gameId: "game", repository: repository)
         await trophies.load()
-        XCTAssertEqual(trophies.state, .failed("Couldn't load trophies from PSNProfiles.com"))
+        XCTAssertEqual(trophies.state, .failed("Couldn't load trophies"))
 
         let profile = ProfileModel(repository: repository)
         await profile.load()
-        XCTAssertEqual(profile.errorMessage, "Couldn't load your profile from PSNProfiles.com")
+        XCTAssertEqual(profile.errorMessage, "Couldn't load your profile")
     }
 
-    func testRowAndProfileText() throws {
-        let result = try parsedGameList()
+    @MainActor
+    func testEveryScreenSaysWhenThereIsNoProvider() async throws {
+        let store = ProfileStore(fileURL: temporaryFile())
+        let repository = ProfileRepository(provider: nil, store: store)
+
+        for user in [nil, "someone"] {
+            if let user { try await store.setCurrentUser(user) }
+
+            let games = GameListModel(repository: repository)
+            await games.load()
+            XCTAssertEqual(games.state, .empty(noProviderMessage))
+
+            let trophies = TrophyListModel(gameId: "game", repository: repository)
+            await trophies.load()
+            XCTAssertEqual(trophies.state, .failed(noProviderMessage))
+
+            let profile = ProfileModel(repository: repository)
+            await profile.load()
+            XCTAssertEqual(profile.errorMessage, noProviderMessage)
+        }
+    }
+
+    @MainActor
+    func testSavedDataStillShowsWithoutAProvider() async throws {
+        let repository = ProfileRepository(provider: nil, store: ProfileStore(fileURL: savedProfileURL))
+
+        let games = GameListModel(repository: repository)
+        await games.load()
+        guard case .games(let rows) = games.state else { return XCTFail("expected games") }
+        XCTAssertEqual(rows.count, 3)
+    }
+
+    func testRanksAreLeftOutWhenTheProviderHasNone() async throws {
+        var profile = try await savedProfile().profile
+        profile.worldRank = nil
+        profile.countryRank = nil
+        XCTAssertEqual(
+            ProfileSummary(profile: profile).stats.map(\.label),
+            ["Games Played", "Overall Completion", "Completed Games", "Unearned Trophies", "PSN Level"]
+        )
+    }
+
+    func testRowAndProfileText() async throws {
+        let result = try await savedProfile()
         let row = ListRow(game: result.games[0])
         XCTAssertEqual(row.description, "0 Platinum, 1 Gold, 3 Silver, 31 Bronze")
         XCTAssertEqual(row.trailingText, "61%")

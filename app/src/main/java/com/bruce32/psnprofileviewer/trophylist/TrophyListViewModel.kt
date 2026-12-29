@@ -38,6 +38,9 @@ class TrophyListViewModel(
     }
 
     private fun createUpdate(trophies: List<Trophy>): TrophyListUpdate {
+        if (trophies.isEmpty() && !repository.hasDataProvider) {
+            return TrophyListUpdate.NoDataProvider
+        }
         if (trophies.isEmpty() && refreshTask?.isActive == true) {
             return TrophyListUpdate.Loading
         }

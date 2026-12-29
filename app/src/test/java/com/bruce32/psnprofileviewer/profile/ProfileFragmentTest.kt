@@ -9,6 +9,8 @@ import androidx.fragment.app.testing.launchFragmentInContainer
 import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.Visibility
+import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,7 +31,7 @@ import kotlin.reflect.KClass
 @RunWith(AndroidJUnit4::class)
 class ProfileFragmentTest {
 
-    private lateinit var mockProfileStateFlow: MutableStateFlow<ProfileStatsViewModel>
+    private lateinit var mockProfileStateFlow: MutableStateFlow<ProfileStatsViewModel?>
     private lateinit var mockStatsViewModel: ProfileStatsViewModel
     private lateinit var mockViewModel: ProfileViewModel
     private lateinit var mockImageLoader: ImageLoader
@@ -39,13 +41,14 @@ class ProfileFragmentTest {
     @Before
     fun setup() {
         mockStatsViewModel = mockk {
-            every { imageURL } returns URL("https://www.psnprofiles.com")
+            every { imageURL } returns URL("https://example.com")
             every { heading } returns ""
             every { subheading } returns ""
             every { stats } returns emptyList()
         }
         mockProfileStateFlow = MutableStateFlow(mockStatsViewModel)
         mockViewModel = mockk {
+            every { hasDataProvider } returns false
             every { profile } returns mockProfileStateFlow.asStateFlow()
         }
         mockImageLoader = mockk {
@@ -66,8 +69,18 @@ class ProfileFragmentTest {
     }
 
     @Test
+    fun `missing provider message is shown only while there is no profile`() {
+        mockProfileStateFlow.value = null
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        onView(withId(R.id.noProviderView)).check(matches(withEffectiveVisibility(Visibility.VISIBLE)))
+
+        mockProfileStateFlow.value = mockStatsViewModel
+        onView(withId(R.id.noProviderView)).check(matches(withEffectiveVisibility(Visibility.GONE)))
+    }
+
+    @Test
     fun `new imageURL emitted from viewModel is bound to imageView via imageLoader`() {
-        val mockURL = URL("https://www.psnprofiles.com")
+        val mockURL = URL("https://example.com")
         every { mockStatsViewModel.imageURL } returns mockURL
         runBlocking { mockProfileStateFlow.emit(mockStatsViewModel) }
 

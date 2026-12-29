@@ -1,14 +1,13 @@
 package com.bruce32.psnprofileviewer.application
 
 import android.util.Log
-import com.bruce32.psnprofileviewer.network.PSNProfileService
 import com.bruce32.psnprofileviewer.database.ProfilePersistence
 import com.bruce32.psnprofileviewer.model.CurrentUser
 import com.bruce32.psnprofileviewer.model.Game
-import com.bruce32.psnprofileviewer.model.GameDetails
 import com.bruce32.psnprofileviewer.model.Profile
 import com.bruce32.psnprofileviewer.model.ProfileAndGames
 import com.bruce32.psnprofileviewer.model.Trophy
+import com.bruce32.psnprofileviewer.provider.ProfileDataProvider
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -21,8 +20,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.net.URL
 
 class ProfileRepositoryTest {
@@ -34,7 +35,7 @@ class ProfileRepositoryTest {
 
     private lateinit var mockPersistence: ProfilePersistence
 
-    private lateinit var mockService: PSNProfileService
+    private lateinit var mockProvider: ProfileDataProvider
 
     private lateinit var repository: ProfileRepository
 
@@ -54,16 +55,17 @@ class ProfileRepositoryTest {
             coEvery { insertTrophies(any()) } returns Unit
         }
 
-        mockService = mockk {
+        mockProvider = mockk {
             coEvery { profileAndGames(any()) } returns ProfileAndGames(fakeProfile(), emptyList())
-            coEvery { gameDetails(any(), any()) } returns GameDetails(emptyList())
+            coEvery { trophies(any(), any()) } returns emptyList()
         }
 
         mockkStatic(Log::class)
         every { Log.d(any(), any()) } returns 0
+        every { Log.e(any(), any(), any()) } returns 0
 
         repository = ProfileRepository(
-            service = mockService,
+            provider = mockProvider,
             persistence = mockPersistence
         )
     }
@@ -125,7 +127,7 @@ class ProfileRepositoryTest {
     }
 
     @Test
-    fun `refreshProfileAndGames calls service with current user`() {
+    fun `refreshProfileAndGames calls provider with current user`() {
         coEvery {
             mockPersistence.getCurrentUser()
         } returns flowOf(CurrentUser("somePsnId"))
@@ -133,30 +135,30 @@ class ProfileRepositoryTest {
         runBlocking { repository.refreshProfileAndGames() }
 
         val psnIdSlot = slot<String>()
-        coVerify(exactly=1) { mockService.profileAndGames(capture(psnIdSlot)) }
+        coVerify(exactly=1) { mockProvider.profileAndGames(capture(psnIdSlot)) }
 
         assertEquals("somePsnId", psnIdSlot.captured)
     }
 
     @Test
-    fun `refreshProfileAndGames persists profile from service`() {
+    fun `refreshProfileAndGames persists profile from provider`() {
         coEvery {
             mockPersistence.getCurrentUser()
         } returns flowOf(CurrentUser("somePsnId"))
         coEvery {
-            mockService.profileAndGames("somePsnId")
-        } returns ProfileAndGames(fakeProfile(psnId = "somePsnIdFromService"), emptyList())
+            mockProvider.profileAndGames("somePsnId")
+        } returns ProfileAndGames(fakeProfile(psnId = "somePsnIdFromProvider"), emptyList())
 
         runBlocking { repository.refreshProfileAndGames() }
 
         val profileSlot = slot<Profile>()
         coVerify(exactly=1) { mockPersistence.insertProfile(capture(profileSlot)) }
 
-        assertEquals("somePsnIdFromService", profileSlot.captured.psnId)
+        assertEquals("somePsnIdFromProvider", profileSlot.captured.psnId)
     }
 
     @Test
-    fun `refreshProfileAndGames persists games from service`() {
+    fun `refreshProfileAndGames persists games from provider`() {
         coEvery {
             mockPersistence.getCurrentUser()
         } returns flowOf(CurrentUser("somePsnId"))
@@ -167,7 +169,7 @@ class ProfileRepositoryTest {
             fakeGame(name = "game3")
         )
         coEvery {
-            mockService.profileAndGames("somePsnId")
+            mockProvider.profileAndGames("somePsnId")
         } returns ProfileAndGames(fakeProfile(), fakeGames)
 
         runBlocking { repository.refreshProfileAndGames() }
@@ -182,7 +184,7 @@ class ProfileRepositoryTest {
     }
 
     @Test
-    fun `refreshTrophies calls service with gameId and current user`() {
+    fun `refreshTrophies calls provider with gameId and current user`() {
         coEvery {
             mockPersistence.getCurrentUser()
         } returns flowOf(CurrentUser("somePsnId"))
@@ -191,28 +193,26 @@ class ProfileRepositoryTest {
 
         val psnIdSlot = slot<String>()
         val gameIdSlot = slot<String>()
-        coVerify(exactly=1) { mockService.gameDetails(capture(gameIdSlot), capture(psnIdSlot)) }
+        coVerify(exactly=1) { mockProvider.trophies(capture(gameIdSlot), capture(psnIdSlot)) }
 
         assertEquals("someGameId", gameIdSlot.captured)
         assertEquals("somePsnId", psnIdSlot.captured)
     }
 
     @Test
-    fun `refreshTrophies persists trophies from service`() {
+    fun `refreshTrophies persists trophies from provider`() {
         coEvery {
             mockPersistence.getCurrentUser()
         } returns flowOf(CurrentUser("somePsnId"))
 
-        val fakeGameDetails = GameDetails(
-            trophies = listOf(
-                fakeTrophy(name = "trophy1"),
-                fakeTrophy(name = "trophy2"),
-                fakeTrophy(name = "trophy3")
-            )
+        val fakeTrophies = listOf(
+            fakeTrophy(name = "trophy1"),
+            fakeTrophy(name = "trophy2"),
+            fakeTrophy(name = "trophy3")
         )
         coEvery {
-            mockService.gameDetails("someGameId", "somePsnId")
-        } returns fakeGameDetails
+            mockProvider.trophies("someGameId", "somePsnId")
+        } returns fakeTrophies
 
         runBlocking { repository.refreshTrophies("someGameId") }
 
@@ -224,11 +224,47 @@ class ProfileRepositoryTest {
         assertEquals("trophy2", trophiesSlot.captured[1].name)
         assertEquals("trophy3", trophiesSlot.captured[2].name)
     }
+
+    @Test
+    fun `nothing is persisted when the provider fails`() {
+        mockCurrentUserFlow.value = CurrentUser("somePsnId")
+        coEvery { mockProvider.profileAndGames(any()) } throws IOException("offline")
+        coEvery { mockProvider.trophies(any(), any()) } throws IOException("offline")
+
+        runBlocking {
+            repository.refreshProfileAndGames()
+            repository.refreshTrophies("someGameId")
+        }
+
+        assertNothingPersisted()
+    }
+
+    @Test
+    fun `refreshing without a provider does nothing`() {
+        mockCurrentUserFlow.value = CurrentUser("somePsnId")
+        val repository = ProfileRepository(provider = null, persistence = mockPersistence)
+
+        runBlocking {
+            repository.refreshProfileAndGames()
+            repository.refreshTrophies("someGameId")
+        }
+
+        assertFalse(repository.hasDataProvider)
+        assertNothingPersisted()
+    }
+
+    private fun assertNothingPersisted() {
+        coVerify(exactly = 0) {
+            mockPersistence.insertProfile(any())
+            mockPersistence.insertGames(any())
+            mockPersistence.insertTrophies(any())
+        }
+    }
 }
 
 private fun fakeGame(
     name: String = "someName",
-    coverURL: URL = URL("https://www.psnprofiles.com"),
+    coverURL: URL = URL("https://example.com"),
     platform: String = "somePlatform",
     platinum: Int? = null,
     id: String = "someGameId",
@@ -257,7 +293,7 @@ private fun fakeGame(
 private fun fakeProfile(
     psnId: String = "somePsnId",
     level: Int = 3,
-    avatarURL: URL = URL("https://www.psnprofiles.com"),
+    avatarURL: URL = URL("https://example.com"),
     levelProgressPercent: Double = 24.42,
     totalTrophies: Int = 100,
     totalPlatinum: Int = 1,
@@ -294,7 +330,7 @@ private fun fakeTrophy(name: String) = Trophy(
     name = name,
     description = "someDescription",
     grade = "someGrade",
-    imageURL = URL("https://www.psnprofiles.com"),
+    imageURL = URL("https://example.com"),
     earned = false,
     gameId = "someId",
     playerPsnId = "somePlayerId"

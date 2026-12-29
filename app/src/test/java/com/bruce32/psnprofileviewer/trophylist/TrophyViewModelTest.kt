@@ -27,9 +27,9 @@ class TrophyViewModelTest {
     @Test
     fun `leadingIconURL is trophy url`() {
         val viewModel = TrophyViewModel(
-            trophy = fakeTrophy(imageURL = URL("https://www.psnprofiles.com"))
+            trophy = fakeTrophy(imageURL = URL("https://example.com"))
         )
-        assertEquals("https://www.psnprofiles.com", viewModel.leadingIconURL.toString())
+        assertEquals("https://example.com", viewModel.leadingIconURL.toString())
     }
 
     @Test
@@ -69,7 +69,7 @@ private fun fakeTrophy(
     name: String = "someName",
     description: String = "someDescrption",
     grade: String = "someGrade",
-    imageURL: URL = URL("https://www.psnprofiles.com"),
+    imageURL: URL = URL("https://example.com"),
     earned: Boolean = false,
     gameId: String = "someGameId",
     playerPsnId: String = "somePlayerId"

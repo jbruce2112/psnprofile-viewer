@@ -103,7 +103,7 @@ class ListItemViewModelDifferTest {
             title = "name1",
             secondary = "second1",
             description = "desc1",
-            leadingIconURL = URL("https://www.psnprofiles.com")
+            leadingIconURL = URL("https://example.com")
         )
 
         val result = differ.areContentsTheSame(old, new)

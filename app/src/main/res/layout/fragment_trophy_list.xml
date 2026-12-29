@@ -19,6 +19,17 @@
         tools:itemCount="20"
         tools:listitem="@layout/list_item_template" />
 
+    <TextView
+        android:id="@+id/noProviderView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="@string/no_data_provider"
+        android:textAlignment="center"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <ProgressBar
         android:id="@+id/progressBar"
         style="?android:attr/progressBarStyle"

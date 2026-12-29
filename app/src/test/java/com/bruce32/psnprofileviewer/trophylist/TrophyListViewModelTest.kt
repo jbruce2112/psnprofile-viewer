@@ -35,6 +35,7 @@ class TrophyListViewModelTest {
     fun setup() {
         mockTrophyFlow = MutableStateFlow(emptyList())
         mockRepository = mockk {
+            every { hasDataProvider } returns true
             every { trophies(any()) } returns mockTrophyFlow.asStateFlow()
             coEvery { refreshTrophies(any()) } returns Unit
         }
@@ -90,6 +91,17 @@ class TrophyListViewModelTest {
     }
 
     @Test
+    fun `update is NoDataProvider when there is no provider and no saved trophies`() {
+        every { mockRepository.hasDataProvider } returns false
+        val viewModel = TrophyListViewModel(
+            repository = mockRepository,
+            gameId = "someGameId"
+        )
+        val update = runBlocking { viewModel.trophies.first() }
+        assertTrue(update is TrophyListUpdate.NoDataProvider)
+    }
+
+    @Test
     fun `initial state is loading`() {
         val viewModel = TrophyListViewModel(
             repository = mockRepository,
@@ -104,7 +116,7 @@ private fun fakeTrophy(name: String) = Trophy(
     name = name,
     description = "someDescription",
     grade = "someGrade",
-    imageURL = URL("https://www.psnprofiles.com"),
+    imageURL = URL("https://example.com"),
     earned = false,
     gameId = "someId",
     playerPsnId = "somePlayerId"

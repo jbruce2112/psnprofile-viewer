@@ -1,15 +1,19 @@
 package com.bruce32.psnprofileviewer
 
 import android.graphics.Insets
+import android.os.Looper
 import android.view.View
 import android.view.WindowInsets
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
@@ -31,6 +35,19 @@ class MainActivityTest {
         scenario.onActivity {
             assertEquals("Games", it.supportActionBar?.title)
         }
+    }
+
+    @Test
+    fun `app opens and says that no data provider is set up`() {
+        val message = "No data provider is set up"
+        val deadline = System.currentTimeMillis() + 5_000
+        var shown = ""
+        while (!shown.startsWith(message) && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50)
+            shadowOf(Looper.getMainLooper()).idle()
+            scenario.onActivity { shown = it.findViewById<TextView>(R.id.messageView).text.toString() }
+        }
+        assertTrue(shown, shown.startsWith(message))
     }
 
     @Test

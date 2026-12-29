@@ -1,0 +1,90 @@
+{
+  "currentUser": "someone",
+  "accounts": {
+    "someone": {
+      "profile": {
+        "psnId": "someone",
+        "level": 246,
+        "avatarURL": "https://example.com/image.png",
+        "levelProgressPercent": 6,
+        "totalTrophies": 1449,
+        "totalPlatinum": 19,
+        "totalGold": 70,
+        "totalSilver": 218,
+        "totalBronze": 1142,
+        "gamesPlayed": 70,
+        "completedGames": 14,
+        "completionPercent": 38.8,
+        "unearnedTrophies": 1748,
+        "trophiesPerDay": 0.52,
+        "worldRank": 629214,
+        "countryRank": 202971
+      },
+      "games": [
+        {
+          "id": "game-1",
+          "name": "First Example",
+          "coverURL": "https://example.com/image.png",
+          "platform": "PS5",
+          "gold": 1,
+          "silver": 3,
+          "bronze": 31,
+          "completionPercent": 61,
+          "earnedTrophies": 35,
+          "totalTrophies": 50,
+          "platinum": 0
+        },
+        {
+          "id": "game-2",
+          "name": "Second Example",
+          "coverURL": "https://example.com/image.png",
+          "platform": "PS4",
+          "gold": 2,
+          "silver": 11,
+          "bronze": 34,
+          "completionPercent": 100,
+          "earnedTrophies": 48,
+          "totalTrophies": 48,
+          "platinum": 1
+        },
+        {
+          "id": "game-3",
+          "name": "Third Example",
+          "coverURL": "https://example.com/image.png",
+          "platform": "PS3, Vita",
+          "gold": 0,
+          "silver": 1,
+          "bronze": 9,
+          "completionPercent": 16,
+          "earnedTrophies": 10,
+          "totalTrophies": 34
+        }
+      ],
+      "trophies": {
+        "game-1": [
+          {
+            "name": "All Done",
+            "description": "Earn every other trophy.",
+            "grade": "Platinum",
+            "imageURL": "https://example.com/image.png",
+            "earned": false
+          },
+          {
+            "name": "Halfway",
+            "description": "Finish chapter five.",
+            "grade": "Gold",
+            "imageURL": "https://example.com/image.png",
+            "earned": true
+          },
+          {
+            "name": "First Steps",
+            "description": "Finish the tutorial.",
+            "grade": "Bronze",
+            "imageURL": "https://example.com/image.png",
+            "earned": true
+          }
+        ]
+      }
+    }
+  }
+}

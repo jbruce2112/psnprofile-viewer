@@ -19,6 +19,9 @@ class ProfileViewModel(
     val profile: StateFlow<ProfileStatsViewModel?>
         get() = _profile.asStateFlow()
 
+    val hasDataProvider: Boolean
+        get() = repository.hasDataProvider
+
     init {
         viewModelScope.launch {
             async {

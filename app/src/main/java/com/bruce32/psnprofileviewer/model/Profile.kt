@@ -20,6 +20,7 @@ data class Profile(
     val completionPercent: Double,
     val unearnedTrophies: Int,
     val trophiesPerDay: Double,
-    val worldRank: Int,
-    val countryRank: Int
+    /** Null when the data provider has no rankings. */
+    val worldRank: Int?,
+    val countryRank: Int?
 )
