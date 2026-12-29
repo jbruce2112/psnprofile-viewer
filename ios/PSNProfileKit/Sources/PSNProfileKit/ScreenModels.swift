@@ -1,6 +1,10 @@
 import Foundation
 import Observation
 
+/// Shown in place of data when the app is built without a provider and nothing is saved.
+let noProviderMessage =
+    "No data provider is set up, so there's nothing to load. See the project README for how to add one."
+
 @MainActor @Observable
 public final class GameListModel {
     public enum State: Equatable {
@@ -25,18 +29,20 @@ public final class GameListModel {
 
     private func showCached(refreshing: Bool, failed: Bool = false) async {
         guard let psnId = await repository.store.currentUser() else {
-            state = .empty("Please enter a PSN ID on the Account tab to see your progress.")
+            state = !repository.hasDataProvider ? .empty(noProviderMessage) : .empty("Please enter a PSN ID on the Account tab to see your progress.")
             return
         }
         let games = await repository.store.games(for: psnId)
         if !games.isEmpty {
             state = .games(games.map(ListRow.init(game:)))
+        } else if !repository.hasDataProvider {
+            state = .empty(noProviderMessage)
         } else if refreshing {
             state = .loading
         } else if failed {
-            state = .empty("Couldn't load games for \(psnId) from PSNProfiles.com")
+            state = .empty("Couldn't load games for \(psnId)")
         } else {
-            state = .empty("Couldn't find any games for \(psnId) on PSNProfiles.com")
+            state = .empty("Couldn't find any games for \(psnId)")
         }
     }
 }
@@ -69,10 +75,12 @@ public final class TrophyListModel {
         if let psnId = await repository.store.currentUser() {
             trophies = await repository.store.trophies(gameId: gameId, for: psnId)
         }
-        if trophies.isEmpty && refreshing {
+        if trophies.isEmpty && !repository.hasDataProvider {
+            state = .failed(noProviderMessage)
+        } else if trophies.isEmpty && refreshing {
             state = .loading
         } else if trophies.isEmpty && failed {
-            state = .failed("Couldn't load trophies from PSNProfiles.com")
+            state = .failed("Couldn't load trophies")
         } else {
             state = .trophies(trophies.map(ListRow.init(trophy:)))
         }
@@ -95,8 +103,10 @@ public final class ProfileModel {
         await showCached()
         let succeeded = await repository.refreshProfileAndGames()
         await showCached()
-        if !succeeded && summary == nil {
-            errorMessage = "Couldn't load your profile from PSNProfiles.com"
+        if summary == nil && !repository.hasDataProvider {
+            errorMessage = noProviderMessage
+        } else if !succeeded && summary == nil {
+            errorMessage = "Couldn't load your profile"
         }
     }
 

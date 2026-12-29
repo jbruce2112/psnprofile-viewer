@@ -17,6 +17,7 @@ class ProfilePersistence private constructor(context: Context) {
             ProfileDatabase::class.java,
             "profile"
         )
+        .addMigrations(ProfileDatabase.MIGRATION_1_2)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 

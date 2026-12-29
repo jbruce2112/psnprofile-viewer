@@ -28,7 +28,7 @@ jobs:
           xcodebuild build -project PSNProfileViewer.xcodeproj -scheme PSNProfileViewer \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build
 
-      # Launches each screen on the saved pages, so a crash fails the job.
+      # Launches each screen with no provider, with and without saved data, so a crash fails the job.
       - name: Screenshot each screen
         run: |
           udid=$(xcrun simctl list devices available -j |
@@ -38,13 +38,20 @@ jobs:
           xcrun simctl ui "$udid" appearance dark
           xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/PSNProfileViewer.app
           mkdir screenshots
-          for screen in games trophies profile account; do
-            pid=$(xcrun simctl launch --terminate-running-process "$udid" com.bruce32.psnprofileviewer \
-              -demoFixtures "$PWD/PSNProfileKit/Tests/PSNProfileKitTests/Fixtures" -demoScreen "$screen" |
+          saved="$PWD/PSNProfileKit/Tests/PSNProfileKitTests/Fixtures/saved-profile.json"
+          capture() {
+            name=$1; shift
+            pid=$(xcrun simctl launch --terminate-running-process "$udid" com.bruce32.psnprofileviewer "$@" |
               awk '{print $2}')
             sleep 15
             kill -0 "$pid"
-            xcrun simctl io "$udid" screenshot "screenshots/$screen.png"
+            xcrun simctl io "$udid" screenshot "screenshots/$name.png"
+          }
+          # The app as anyone would first run it, then each screen.
+          capture first-launch
+          for screen in games trophies profile account; do
+            capture "$screen" -demoScreen "$screen" -demoStore "$saved"
+            capture "$screen-no-provider" -demoScreen "$screen"
           done
 
       - uses: actions/upload-artifact@v4

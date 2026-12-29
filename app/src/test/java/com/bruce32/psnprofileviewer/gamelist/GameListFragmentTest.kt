@@ -172,7 +172,7 @@ class GameListFragmentTest {
 
 private fun fakeGame(
     name: String = "someName",
-    coverURL: URL = URL("https://www.psnprofiles.com"),
+    coverURL: URL = URL("https://example.com"),
     platform: String = "somePlatform",
     platinum: Int? = null,
     id: String = "someGameId",

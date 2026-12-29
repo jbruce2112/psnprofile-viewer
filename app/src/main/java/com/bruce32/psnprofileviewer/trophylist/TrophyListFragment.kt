@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -55,8 +56,10 @@ class TrophyListFragment(
 
     private suspend fun observeViewModelUpdates() {
         viewModel.trophies.collect {
+            binding.noProviderView.isVisible = it is TrophyListUpdate.NoDataProvider
             when (it) {
                 is TrophyListUpdate.Loading -> showProgressBarAndHideRecyclerView()
+                is TrophyListUpdate.NoDataProvider -> hideProgressBarAndRecyclerView()
                 is TrophyListUpdate.Items -> updateAdapterAndHideProgressBar(it.viewModels)
             }
         }
@@ -64,6 +67,11 @@ class TrophyListFragment(
 
     private fun showProgressBarAndHideRecyclerView() {
         binding.progressBar.visibility = View.VISIBLE
+        binding.listRecyclerView.visibility = View.GONE
+    }
+
+    private fun hideProgressBarAndRecyclerView() {
+        binding.progressBar.visibility = View.GONE
         binding.listRecyclerView.visibility = View.GONE
     }
 

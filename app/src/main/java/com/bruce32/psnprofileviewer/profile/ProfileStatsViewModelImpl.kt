@@ -12,13 +12,13 @@ class ProfileStatsViewModelImpl(
     override val imageURL = profile.avatarURL
     override val subheading = formattedTrophies()
 
-    override val stats = listOf(
+    override val stats = listOfNotNull(
         ProfileStatViewModel(profile.gamesPlayed.toString(), stringSource.getString(R.string.games_played)),
         ProfileStatViewModel("${profile.completionPercent.padded()}%", stringSource.getString(R.string.overall_completion)),
         ProfileStatViewModel(profile.completedGames.withSeparator(), stringSource.getString(R.string.completed_games)),
         ProfileStatViewModel(profile.unearnedTrophies.withSeparator(), stringSource.getString(R.string.unearned_trophies)),
-        ProfileStatViewModel(profile.worldRank.withSeparator(), stringSource.getString(R.string.world_rank)),
-        ProfileStatViewModel(profile.countryRank.withSeparator(), stringSource.getString(R.string.country_rank)),
+        profile.worldRank?.let { ProfileStatViewModel(it.withSeparator(), stringSource.getString(R.string.world_rank)) },
+        profile.countryRank?.let { ProfileStatViewModel(it.withSeparator(), stringSource.getString(R.string.country_rank)) },
         ProfileStatViewModel(profile.level.toString(), stringSource.getString(R.string.psn_level))
     )
 

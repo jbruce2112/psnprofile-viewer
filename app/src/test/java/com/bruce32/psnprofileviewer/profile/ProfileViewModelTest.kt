@@ -89,7 +89,7 @@ class ProfileViewModelTest {
 private fun fakeProfile(
     psnId: String = "somePsnId",
     level: Int = 3,
-    avatarURL: URL = URL("https://www.psnprofiles.com"),
+    avatarURL: URL = URL("https://example.com"),
     levelProgressPercent: Double = 24.42,
     totalTrophies: Int = 100,
     totalPlatinum: Int = 1,

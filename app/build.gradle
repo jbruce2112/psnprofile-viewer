@@ -52,10 +52,7 @@ dependencies {
     implementation libs.coroutines.android
     implementation libs.coroutines.core
     implementation libs.glide
-    implementation libs.jsoup
     implementation libs.material
-    implementation libs.retrofit
-    implementation libs.retrofit.converter.scalars
 
     ksp libs.androidx.room.compiler
 

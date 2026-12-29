@@ -119,6 +119,16 @@ class TrophyListFragmentTest {
     }
 
     @Test
+    fun `only the message is shown when update is emitted of type NoDataProvider`() {
+        runBlocking { mockTrophiesFlow.emit(TrophyListUpdate.NoDataProvider) }
+        scenario.moveToState(Lifecycle.State.RESUMED)
+
+        onView(withId(R.id.noProviderView)).check(matches(withEffectiveVisibility(ViewMatchers.Visibility.VISIBLE)))
+        onView(withId(R.id.list_recycler_view)).check(matches(withEffectiveVisibility(ViewMatchers.Visibility.GONE)))
+        onView(withId(R.id.progressBar)).check(matches(withEffectiveVisibility(ViewMatchers.Visibility.GONE)))
+    }
+
+    @Test
     fun `progressBar is set to VISIBLE when update is emitted of type LOADING`() {
         runBlocking { mockTrophiesFlow.emit(TrophyListUpdate.Loading) }
         scenario.moveToState(Lifecycle.State.RESUMED)
@@ -131,7 +141,7 @@ private fun fakeTrophy(
     name: String = "someName",
     description: String = "someDescrption",
     grade: String = "someGrade",
-    imageURL: URL = URL("https://www.psnprofiles.com"),
+    imageURL: URL = URL("https://example.com"),
     earned: Boolean = false,
     gameId: String = "someGameId",
     playerPsnId: String = "somePlayerId"

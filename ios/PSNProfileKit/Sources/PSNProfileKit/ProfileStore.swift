@@ -42,8 +42,8 @@ public actor ProfileStore {
         account(psnId).trophies[gameId] ?? []
     }
 
-    /// Keeps the order of the newest fetch. Games that dropped off the site's
-    /// first page stay cached after them.
+    /// Keeps the order of the newest fetch. Games missing from it
+    /// stay cached after them.
     public func save(_ result: ProfileAndGames, for psnId: String) throws {
         var account = account(psnId)
         let fresh = Set(result.games.map(\.id))

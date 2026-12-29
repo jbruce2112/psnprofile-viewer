@@ -7,12 +7,8 @@ let package = Package(
     products: [
         .library(name: "PSNProfileKit", targets: ["PSNProfileKit"])
     ],
-    dependencies: [
-        // Swift port of jsoup, which the Android app uses.
-        .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.15.1")
-    ],
     targets: [
-        .target(name: "PSNProfileKit", dependencies: ["SwiftSoup"]),
+        .target(name: "PSNProfileKit"),
         .testTarget(
             name: "PSNProfileKitTests",
             dependencies: ["PSNProfileKit"],

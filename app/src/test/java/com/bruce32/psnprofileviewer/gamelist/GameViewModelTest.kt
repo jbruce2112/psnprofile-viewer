@@ -42,9 +42,9 @@ class GameViewModelTest {
     @Test
     fun `leadingIconURL is game cover URL`() {
         val viewModel = GameViewModel(
-            game = fakeGame(coverURL = URL("https://www.psnprofiles.com"))
+            game = fakeGame(coverURL = URL("https://example.com"))
         )
-        assertEquals("https://www.psnprofiles.com", viewModel.leadingIconURL.toString())
+        assertEquals("https://example.com", viewModel.leadingIconURL.toString())
     }
 
     @Test
@@ -82,7 +82,7 @@ class GameViewModelTest {
 
 private fun fakeGame(
     name: String = "someName",
-    coverURL: URL = URL("https://www.psnprofiles.com"),
+    coverURL: URL = URL("https://example.com"),
     platform: String = "somePlatform",
     platinum: Int? = null,
     id: String = "someGameId",

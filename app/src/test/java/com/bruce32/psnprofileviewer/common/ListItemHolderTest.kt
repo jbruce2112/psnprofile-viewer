@@ -94,7 +94,7 @@ class ListItemHolderTest {
 
     @Test
     fun `leadingIconURL is loaded into imageView via imageLoader`() {
-        val mockURL = URL("https://www.psnprofiles.com")
+        val mockURL = URL("https://example.com")
         listItemHolder.bind(
             fakeListItemViewModel(leadingIconURL = mockURL)
         )
